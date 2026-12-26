@@ -1,0 +1,362 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Preferensi tampilan dan profil pribadi trader (tanpa PII sensitif).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "defaultCurrency": {
+          "type": "string",
+          "enum": ["USD", "IDR", "EUR"]
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["dark", "light"]
+        },
+        "defaultRiskPct": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "displayName", "defaultCurrency", "theme", "defaultRiskPct", "createdAt", "updatedAt"]
+    },
+    "TradingAccount": {
+      "title": "TradingAccount",
+      "description": "Akun trading milik pengguna (Live, Funded, Challenge, atau Demo).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "broker": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "type": {
+          "type": "string",
+          "enum": ["live", "funded", "challenge", "demo"]
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["USD", "IDR", "EUR"]
+        },
+        "initialBalance": {
+          "type": "number"
+        },
+        "dailyLossLimitPct": {
+          "type": "number"
+        },
+        "maxDrawdownPct": {
+          "type": "number"
+        },
+        "profitTargetPct": {
+          "type": "number"
+        },
+        "isArchived": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "broker",
+        "type",
+        "currency",
+        "initialBalance",
+        "dailyLossLimitPct",
+        "maxDrawdownPct",
+        "profitTargetPct",
+        "isArchived",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Trade": {
+      "title": "Trade",
+      "description": "Catatan satu transaksi trading pada akun milik pengguna.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "accountId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "pair": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "direction": {
+          "type": "string",
+          "enum": ["BUY", "SELL"]
+        },
+        "session": {
+          "type": "string",
+          "enum": ["Asia", "London", "New York", "Overlap"]
+        },
+        "tradeDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "tradeTime": {
+          "type": "string",
+          "maxLength": 8
+        },
+        "lotSize": {
+          "type": "number"
+        },
+        "entryPrice": {
+          "type": "number"
+        },
+        "stopLoss": {
+          "type": "number"
+        },
+        "takeProfit": {
+          "type": "number"
+        },
+        "exitPrice": {
+          "type": "number"
+        },
+        "commission": {
+          "type": "number"
+        },
+        "pnl": {
+          "type": "number"
+        },
+        "rr": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Profit", "Loss", "BEP", "Open"]
+        },
+        "playbookId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "playbookName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "emotion": {
+          "type": "string",
+          "enum": ["Disiplin", "Tenang", "FOMO", "Serakah", "Takut", "Revenge", "Ragu"]
+        },
+        "followedPlan": {
+          "type": "boolean"
+        },
+        "screenshotUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "accountId",
+        "pair",
+        "direction",
+        "session",
+        "tradeDate",
+        "tradeTime",
+        "lotSize",
+        "entryPrice",
+        "stopLoss",
+        "takeProfit",
+        "exitPrice",
+        "commission",
+        "pnl",
+        "rr",
+        "status",
+        "playbookId",
+        "playbookName",
+        "emotion",
+        "followedPlan",
+        "screenshotUrl",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Playbook": {
+      "title": "Playbook",
+      "description": "Strategi atau setup trading beserta aturan eksekusi.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "timeframe": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "targetRr": {
+          "type": "number"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 800
+        },
+        "rules": {
+          "type": "array",
+          "description": "Maksimal 12 aturan checklist setup"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "name", "timeframe", "targetRr", "description", "rules", "createdAt", "updatedAt"]
+    },
+    "DailyNote": {
+      "title": "DailyNote",
+      "description": "Catatan refleksi dan evaluasi harian trader per tanggal.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "bias": {
+          "type": "string",
+          "enum": ["Bullish", "Bearish", "Sideways", "Netral"]
+        },
+        "mood": {
+          "type": "string",
+          "enum": ["Tenang", "Fokus", "Percaya Diri", "Lelah", "Emosional"]
+        },
+        "disciplineRating": {
+          "type": "number"
+        },
+        "preMarketPlan": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "postMarketReview": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "lessonLearned": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "date",
+        "bias",
+        "mood",
+        "disciplineRating",
+        "preMarketPlan",
+        "postMarketReview",
+        "lessonLearned",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Profil dan preferensi pribadi trader."
+    },
+    "/users/{userId}/accounts/{accountId}": {
+      "schema": { "$ref": "#/entities/TradingAccount" },
+      "description": "Daftar akun trading milik pengguna."
+    },
+    "/users/{userId}/trades/{tradeId}": {
+      "schema": { "$ref": "#/entities/Trade" },
+      "description": "Seluruh log transaksi trading milik pengguna."
+    },
+    "/users/{userId}/playbooks/{playbookId}": {
+      "schema": { "$ref": "#/entities/Playbook" },
+      "description": "Strategi dan aturan setup milik pengguna."
+    },
+    "/users/{userId}/dailyNotes/{dateId}": {
+      "schema": { "$ref": "#/entities/DailyNote" },
+      "description": "Catatan refleksi harian keyed by YYYY-MM-DD."
+    }
+  }
+}

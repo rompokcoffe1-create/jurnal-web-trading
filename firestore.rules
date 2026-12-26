@@ -1,0 +1,287 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateId(id) {
+      return id is string && id.size() == 10 && id.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidOptionalHttpsUrl(url) {
+      return url is string && url.size() <= 500 && (url == '' || url.matches('^https://.*'));
+    }
+
+    function isFiniteNum(v) {
+      return (v is int || v is float);
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Entity Validation Blueprints (Anti-Update-Gap) ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'displayName', 'defaultCurrency', 'theme', 'defaultRiskPct', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'displayName', 'defaultCurrency', 'theme', 'defaultRiskPct', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.defaultCurrency in ['USD', 'IDR', 'EUR']
+        && data.theme in ['dark', 'light']
+        && isFiniteNum(data.defaultRiskPct) && data.defaultRiskPct >= 0.05 && data.defaultRiskPct <= 10
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTradingAccount(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'broker', 'type', 'currency', 'initialBalance',
+          'dailyLossLimitPct', 'maxDrawdownPct', 'profitTargetPct', 'isArchived',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'broker', 'type', 'currency', 'initialBalance',
+          'dailyLossLimitPct', 'maxDrawdownPct', 'profitTargetPct', 'isArchived',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 60
+        && data.broker is string && data.broker.size() <= 60
+        && data.type in ['live', 'funded', 'challenge', 'demo']
+        && data.currency in ['USD', 'IDR', 'EUR']
+        && isFiniteNum(data.initialBalance) && data.initialBalance >= 0 && data.initialBalance <= 100000000000
+        && isFiniteNum(data.dailyLossLimitPct) && data.dailyLossLimitPct >= 0 && data.dailyLossLimitPct <= 100
+        && isFiniteNum(data.maxDrawdownPct) && data.maxDrawdownPct >= 0 && data.maxDrawdownPct <= 100
+        && isFiniteNum(data.profitTargetPct) && data.profitTargetPct >= 0 && data.profitTargetPct <= 1000
+        && data.isArchived is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTrade(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'accountId', 'pair', 'direction', 'session', 'tradeDate', 'tradeTime',
+          'lotSize', 'entryPrice', 'stopLoss', 'takeProfit', 'exitPrice', 'commission',
+          'pnl', 'rr', 'status', 'playbookId', 'playbookName', 'emotion', 'followedPlan',
+          'screenshotUrl', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'accountId', 'pair', 'direction', 'session', 'tradeDate', 'tradeTime',
+          'lotSize', 'entryPrice', 'stopLoss', 'takeProfit', 'exitPrice', 'commission',
+          'pnl', 'rr', 'status', 'playbookId', 'playbookName', 'emotion', 'followedPlan',
+          'screenshotUrl', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && isValidId(data.accountId)
+        && data.pair is string && data.pair.size() >= 1 && data.pair.size() <= 20
+        && data.direction in ['BUY', 'SELL']
+        && data.session in ['Asia', 'London', 'New York', 'Overlap']
+        && isValidDateId(data.tradeDate)
+        && data.tradeTime is string && data.tradeTime.size() <= 8
+        && isFiniteNum(data.lotSize) && data.lotSize >= 0 && data.lotSize <= 10000
+        && isFiniteNum(data.entryPrice) && data.entryPrice >= 0 && data.entryPrice <= 10000000
+        && isFiniteNum(data.stopLoss) && data.stopLoss >= 0 && data.stopLoss <= 10000000
+        && isFiniteNum(data.takeProfit) && data.takeProfit >= 0 && data.takeProfit <= 10000000
+        && isFiniteNum(data.exitPrice) && data.exitPrice >= 0 && data.exitPrice <= 10000000
+        && isFiniteNum(data.commission) && data.commission >= -10000000 && data.commission <= 10000000
+        && isFiniteNum(data.pnl) && data.pnl >= -10000000000 && data.pnl <= 10000000000
+        && isFiniteNum(data.rr) && data.rr >= -100 && data.rr <= 500
+        && data.status in ['Profit', 'Loss', 'BEP', 'Open']
+        && data.playbookId is string && data.playbookId.size() <= 128
+        && data.playbookName is string && data.playbookName.size() <= 80
+        && data.emotion in ['Disiplin', 'Tenang', 'FOMO', 'Serakah', 'Takut', 'Revenge', 'Ragu']
+        && data.followedPlan is bool
+        && isValidOptionalHttpsUrl(data.screenshotUrl)
+        && data.notes is string && data.notes.size() <= 2000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPlaybook(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'timeframe', 'targetRr', 'description', 'rules', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'timeframe', 'targetRr', 'description', 'rules', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.timeframe is string && data.timeframe.size() <= 20
+        && isFiniteNum(data.targetRr) && data.targetRr >= 0 && data.targetRr <= 100
+        && data.description is string && data.description.size() <= 800
+        && data.rules is list && data.rules.size() <= 12
+        && (data.rules.size() == 0 || (data.rules[0] is string && data.rules[0].size() <= 200))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDailyNote(data, userId, dateId) {
+      return data.keys().hasAll([
+          'ownerId', 'date', 'bias', 'mood', 'disciplineRating',
+          'preMarketPlan', 'postMarketReview', 'lessonLearned', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'date', 'bias', 'mood', 'disciplineRating',
+          'preMarketPlan', 'postMarketReview', 'lessonLearned', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && isValidDateId(data.date)
+        && data.date == dateId
+        && data.bias in ['Bullish', 'Bearish', 'Sideways', 'Netral']
+        && data.mood in ['Tenang', 'Fokus', 'Percaya Diri', 'Lelah', 'Emosional']
+        && isFiniteNum(data.disciplineRating) && data.disciplineRating >= 1 && data.disciplineRating <= 5
+        && data.preMarketPlan is string && data.preMarketPlan.size() <= 1000
+        && data.postMarketReview is string && data.postMarketReview.size() <= 1000
+        && data.lessonLearned is string && data.lessonLearned.size() <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- User Root Profile ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'defaultCurrency', 'theme', 'defaultRiskPct', 'updatedAt'
+        ]);
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // --- Trading Accounts Subcollection ---
+      match /accounts/{accountId} {
+        allow get: if isOwner(userId) && isValidId(accountId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(accountId)
+          && isValidTradingAccount(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(userId)
+          && isValidId(accountId)
+          && isValidTradingAccount(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'broker', 'type', 'currency', 'initialBalance',
+            'dailyLossLimitPct', 'maxDrawdownPct', 'profitTargetPct', 'isArchived', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(accountId);
+      }
+
+      // --- Trades Subcollection ---
+      match /trades/{tradeId} {
+        allow get: if isOwner(userId) && isValidId(tradeId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(tradeId)
+          && isValidTrade(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId)/accounts/$(incoming().accountId));
+        allow update: if isOwner(userId)
+          && isValidId(tradeId)
+          && isValidTrade(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'accountId', 'pair', 'direction', 'session', 'tradeDate', 'tradeTime',
+            'lotSize', 'entryPrice', 'stopLoss', 'takeProfit', 'exitPrice', 'commission',
+            'pnl', 'rr', 'status', 'playbookId', 'playbookName', 'emotion', 'followedPlan',
+            'screenshotUrl', 'notes', 'updatedAt'
+          ])
+          && (incoming().accountId == existing().accountId
+            || exists(/databases/$(database)/documents/users/$(userId)/accounts/$(incoming().accountId)));
+        allow delete: if isOwner(userId) && isValidId(tradeId);
+      }
+
+      // --- Playbooks Subcollection ---
+      match /playbooks/{playbookId} {
+        allow get: if isOwner(userId) && isValidId(playbookId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(playbookId)
+          && isValidPlaybook(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(userId)
+          && isValidId(playbookId)
+          && isValidPlaybook(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'timeframe', 'targetRr', 'description', 'rules', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(playbookId);
+      }
+
+      // --- Daily Notes Subcollection ---
+      match /dailyNotes/{dateId} {
+        allow get: if isOwner(userId) && isValidDateId(dateId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidDateId(dateId)
+          && isValidDailyNote(incoming(), userId, dateId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(userId)
+          && isValidDateId(dateId)
+          && isValidDailyNote(incoming(), userId, dateId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().date == existing().date
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'bias', 'mood', 'disciplineRating',
+            'preMarketPlan', 'postMarketReview', 'lessonLearned', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidDateId(dateId);
+      }
+    }
+  }
+}
