@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import {
+  Activity,
   BarChart3,
   BookOpen,
   Calculator,
@@ -56,6 +57,7 @@ import { DashboardView } from './components/DashboardView';
 import { TradesView } from './components/TradesView';
 import { CalendarView } from './components/CalendarView';
 import { AnalyticsView } from './components/AnalyticsView';
+import { SimulationView } from './components/SimulationView';
 import { PlaybooksView } from './components/PlaybooksView';
 import { CalculatorView } from './components/CalculatorView';
 import { AccountsView } from './components/AccountsView';
@@ -68,6 +70,7 @@ const NAV_ITEMS: { id: ActiveTab; label: string; icon: typeof LayoutDashboard }[
   { id: 'trades', label: 'Log Transaksi', icon: ListOrdered },
   { id: 'calendar', label: 'Kalender PnL', icon: Calendar },
   { id: 'analytics', label: 'Analitik', icon: BarChart3 },
+  { id: 'simulation', label: 'Simulasi', icon: Activity },
   { id: 'playbooks', label: 'Playbook', icon: BookOpen },
   { id: 'calculator', label: 'Kalkulator', icon: Calculator },
   { id: 'accounts', label: 'Akun & Setelan', icon: Wallet },
@@ -78,6 +81,7 @@ const TAB_TITLES: Record<ActiveTab, string> = {
   trades: 'Log Transaksi',
   calendar: 'Kalender PnL',
   analytics: 'Analitik Mendalam',
+  simulation: 'Simulasi Strategi',
   playbooks: 'Playbook & Strategi',
   calculator: 'Kalkulator Risiko',
   accounts: 'Akun & Pengaturan',
@@ -644,6 +648,14 @@ function JournalApp() {
                   currency={activeAccount.currency}
                   initialBalance={activeAccount.initialBalance}
                   trades={accountTrades}
+                />
+              )}
+
+              {activeTab === 'simulation' && (
+                <SimulationView
+                  defaultBalance={activeAccount.initialBalance}
+                  defaultRiskPct={profile?.defaultRiskPct ?? 1}
+                  defaultCurrency={activeAccount.currency}
                 />
               )}
 

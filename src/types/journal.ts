@@ -157,6 +157,7 @@ export type ActiveTab =
   | 'trades'
   | 'calendar'
   | 'analytics'
+  | 'simulation'
   | 'playbooks'
   | 'calculator'
   | 'accounts';

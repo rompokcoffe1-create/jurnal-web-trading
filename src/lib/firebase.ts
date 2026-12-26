@@ -1,10 +1,19 @@
 import { initializeApp } from 'firebase/app';
 import { GoogleAuthProvider, getAuth, signInWithPopup, signOut } from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
-import firebaseConfig from '../../firebase-applet-config.json';
+
+const firebaseConfig = {
+  apiKey: 'AIzaSyB6lAB2l7sOBjwi1hFlUSudwohEFgexVEs',
+  authDomain: 'jurnal-trading-5b261.firebaseapp.com',
+  projectId: 'jurnal-trading-5b261',
+  storageBucket: 'jurnal-trading-5b261.firebasestorage.app',
+  messagingSenderId: '964226388334',
+  appId: '1:964226388334:web:e6b4dc664d881d3590f17f',
+  measurementId: 'G-1QVCJB190B',
+};
 
 const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+export const db = getFirestore(app);
 export const auth = getAuth(app);
 
 export const googleProvider = new GoogleAuthProvider();

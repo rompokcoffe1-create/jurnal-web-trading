@@ -12,6 +12,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import type { ThemeMode } from '../types/journal';
+import { SimulationView } from './SimulationView';
 
 interface LandingPageProps {
   onSignIn: () => Promise<void>;
@@ -76,6 +77,12 @@ export function LandingPage({
               Analitik
             </a>
             <a
+              href="#simulasi"
+              className="hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0"
+            >
+              Simulasi
+            </a>
+            <a
               href="#keamanan"
               className="hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0"
             >
@@ -125,10 +132,10 @@ export function LandingPage({
                   <ArrowRight className="h-4 w-4" />
                 </button>
                 <a
-                  href="#fitur"
+                  href="#simulasi"
                   className="inline-flex items-center gap-2 rounded-lg border border-slate-300 dark:border-slate-700 px-5 py-3 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/70 transition-colors whitespace-nowrap shrink-0"
                 >
-                  Lihat Fitur Utama
+                  Coba Simulasi
                 </a>
                 <button
                   type="button"
@@ -387,6 +394,29 @@ export function LandingPage({
                 </div>
               </div>
             </div>
+          </div>
+        </section>
+
+        {/* Interactive Simulation Section (#simulasi) */}
+        <section
+          id="simulasi"
+          className="border-t border-slate-200 dark:border-slate-800 bg-slate-100/60 dark:bg-[#0C1220] py-20 scroll-mt-16"
+        >
+          <div className="mx-auto max-w-6xl px-6">
+            <div className="max-w-2xl mb-10">
+              <p className="text-sm font-medium text-blue-600 dark:text-blue-400">
+                Simulasi Trading Interaktif
+              </p>
+              <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+                Uji probabilitas strategi Anda sebelum masuk ke pasar
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                Geser win rate, risk-to-reward, dan risiko per trade untuk melihat 60 skenario
+                Monte Carlo lengkap dengan peluang profit, risiko streak kalah beruntun, dan uji
+                ketahanan batas drawdown prop firm.
+              </p>
+            </div>
+            <SimulationView embedded />
           </div>
         </section>
 
