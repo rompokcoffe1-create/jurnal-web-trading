@@ -18,7 +18,7 @@
         },
         "defaultCurrency": {
           "type": "string",
-          "enum": ["USD", "IDR", "EUR"]
+          "enum": ["USD", "IDR", "CENT", "IDC"]
         },
         "theme": {
           "type": "string",
@@ -64,7 +64,7 @@
         },
         "currency": {
           "type": "string",
-          "enum": ["USD", "IDR", "EUR"]
+          "enum": ["USD", "IDR", "CENT", "IDC"]
         },
         "initialBalance": {
           "type": "number"

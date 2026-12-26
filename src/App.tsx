@@ -61,6 +61,7 @@ import { SimulationView } from './components/SimulationView';
 import { PlaybooksView } from './components/PlaybooksView';
 import { CalculatorView } from './components/CalculatorView';
 import { AccountsView } from './components/AccountsView';
+import { AccountModal } from './components/AccountModal';
 import { TradeModal } from './components/TradeModal';
 import { TradeDetailDrawer } from './components/TradeDetailDrawer';
 import { ConfirmModal } from './components/ConfirmModal';
@@ -110,6 +111,8 @@ function JournalApp() {
   const [activeAccountId, setActiveAccountId] = useState('');
 
   // Modals & Drawers
+  const [accountModalOpen, setAccountModalOpen] = useState(false);
+  const [editingAccount, setEditingAccount] = useState<TradingAccount | null>(null);
   const [tradeModalOpen, setTradeModalOpen] = useState(false);
   const [editingTrade, setEditingTrade] = useState<Trade | null>(null);
   const [savingTrade, setSavingTrade] = useState(false);
@@ -169,7 +172,7 @@ function JournalApp() {
           broker: '',
           type: 'live',
           currency: prof.defaultCurrency || 'USD',
-          initialBalance: 10000,
+          initialBalance: 0,
           dailyLossLimitPct: 5,
           maxDrawdownPct: 10,
           profitTargetPct: 10,
@@ -221,9 +224,35 @@ function JournalApp() {
     try {
       await signInWithGoogle();
     } catch (err) {
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err
+          ? String((err as { code?: unknown }).code)
+          : '';
       const msg = err instanceof Error ? err.message : '';
-      if (!msg.includes('popup-closed-by-user')) {
-        setAuthError('Gagal masuk dengan Google. Pastikan pop-up browser tidak diblokir.');
+      const currentHost = window.location.hostname;
+
+      if (code === 'auth/popup-closed-by-user' || msg.includes('popup-closed-by-user')) {
+        return;
+      }
+
+      if (code === 'auth/unauthorized-domain') {
+        setAuthError(
+          `Domain "${currentHost}" belum diizinkan di Firebase. Tambahkan persis "${currentHost}" (tanpa https://) di Firebase Console → Authentication → Settings → Authorized domains.`,
+        );
+      } else if (code === 'auth/operation-not-allowed' || code === 'auth/configuration-not-found') {
+        setAuthError(
+          `Login Google belum diaktifkan di Firebase (${code}). Buka Authentication → Sign-in method → aktifkan Google lalu klik Simpan.`,
+        );
+      } else if (code === 'auth/popup-blocked') {
+        setAuthError(
+          'Pop-up login diblokir browser. Izinkan pop-up untuk situs ini lalu coba lagi.',
+        );
+      } else if (code === 'auth/cancelled-popup-request') {
+        setAuthError('Permintaan login sebelumnya dibatalkan. Silakan klik masuk sekali lagi.');
+      } else {
+        setAuthError(
+          `Gagal masuk dengan Google${code ? ` (${code})` : ''}: ${msg || 'Cek konsol browser dan pengaturan Firebase Authentication.'}`,
+        );
       }
     } finally {
       setSigningIn(false);
@@ -467,9 +496,9 @@ function JournalApp() {
           </button>
         </div>
 
-        {/* Account Selector */}
+        {/* Account Selector + Quick Add Account */}
         {accounts.length > 0 && (
-          <div className="border-b border-slate-200 dark:border-slate-800 p-4">
+          <div className="border-b border-slate-200 dark:border-slate-800 p-4 space-y-2.5">
             <label className="block">
               <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
                 Akun Aktif
@@ -486,6 +515,18 @@ function JournalApp() {
                 ))}
               </select>
             </label>
+            <button
+              type="button"
+              onClick={() => {
+                setEditingAccount(null);
+                setAccountModalOpen(true);
+                setSidebarOpen(false);
+              }}
+              className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-slate-300 dark:border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 hover:border-blue-500 hover:text-blue-600 dark:hover:border-blue-400 dark:hover:text-blue-400 transition-colors"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Tambah Akun
+            </button>
           </div>
         )}
 
@@ -611,6 +652,10 @@ function JournalApp() {
                     setEditingTrade(null);
                     setTradeModalOpen(true);
                   }}
+                  onEditAccount={(acc) => {
+                    setEditingAccount(acc);
+                    setAccountModalOpen(true);
+                  }}
                   onSelectTrade={setSelectedTrade}
                   onGoToTrades={() => setActiveTab('trades')}
                   onSeedSample={handleSeedSample}
@@ -686,7 +731,14 @@ function JournalApp() {
                   theme={theme}
                   onToggleTheme={handleToggleTheme}
                   onSelectActiveAccount={handleSelectActiveAccount}
-                  onSaveAccount={handleSaveAccount}
+                  onAddAccount={() => {
+                    setEditingAccount(null);
+                    setAccountModalOpen(true);
+                  }}
+                  onEditAccount={(acc) => {
+                    setEditingAccount(acc);
+                    setAccountModalOpen(true);
+                  }}
                   onDeleteAccount={requestDeleteAccount}
                   onClearAccountTrades={requestClearAccountTrades}
                   onSaveProfile={handleSaveProfile}
@@ -696,6 +748,18 @@ function JournalApp() {
           )}
         </main>
       </div>
+
+      {/* Add/Edit Account Modal (accessible from sidebar, dashboard & accounts view) */}
+      <AccountModal
+        open={accountModalOpen}
+        defaultCurrency={profile?.defaultCurrency || 'USD'}
+        editingAccount={editingAccount}
+        onClose={() => {
+          setAccountModalOpen(false);
+          setEditingAccount(null);
+        }}
+        onSave={handleSaveAccount}
+      />
 
       {/* Add/Edit Trade Modal */}
       <TradeModal

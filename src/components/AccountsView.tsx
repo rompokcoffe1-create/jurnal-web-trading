@@ -1,19 +1,17 @@
 import { useState, type FormEvent } from 'react';
-import { Moon, Pencil, Plus, Sun, Trash2, X } from 'lucide-react';
+import { Moon, Pencil, Plus, Sun, Trash2 } from 'lucide-react';
 import {
   ACCOUNT_TYPE_LABELS,
-  ACCOUNT_TYPES,
   CURRENCIES,
+  CURRENCY_LABELS,
   FIELD_LIMITS,
   formatMoney,
-  type AccountType,
   type CurrencyCode,
   type ThemeMode,
   type Trade,
   type TradingAccount,
   type UserProfile,
 } from '../types/journal';
-import type { AccountInput } from '../services/journalService';
 import { getNetResult } from '../utils/analytics';
 
 interface AccountsViewProps {
@@ -24,7 +22,8 @@ interface AccountsViewProps {
   theme: ThemeMode;
   onToggleTheme: () => void;
   onSelectActiveAccount: (accountId: string) => void;
-  onSaveAccount: (input: AccountInput, accountId?: string) => Promise<void>;
+  onAddAccount: () => void;
+  onEditAccount: (account: TradingAccount) => void;
   onDeleteAccount: (account: TradingAccount) => void;
   onClearAccountTrades: (account: TradingAccount) => void;
   onSaveProfile: (patch: Partial<Pick<UserProfile, 'displayName' | 'defaultCurrency' | 'defaultRiskPct'>>) => Promise<void>;
@@ -38,89 +37,16 @@ export function AccountsView({
   theme,
   onToggleTheme,
   onSelectActiveAccount,
-  onSaveAccount,
+  onAddAccount,
+  onEditAccount,
   onDeleteAccount,
   onClearAccountTrades,
   onSaveProfile,
 }: AccountsViewProps) {
-  const [modalOpen, setModalOpen] = useState(false);
-  const [editing, setEditing] = useState<TradingAccount | null>(null);
-
-  const [name, setName] = useState('');
-  const [broker, setBroker] = useState('');
-  const [type, setType] = useState<AccountType>('live');
-  const [currency, setCurrency] = useState<CurrencyCode>('USD');
-  const [initialBalance, setInitialBalance] = useState('10000');
-  const [dailyLossLimitPct, setDailyLossLimitPct] = useState('5');
-  const [maxDrawdownPct, setMaxDrawdownPct] = useState('10');
-  const [profitTargetPct, setProfitTargetPct] = useState('10');
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  // Profile Draft
   const [displayName, setDisplayName] = useState(profile?.displayName || 'Trader');
   const [defaultCurrency, setDefaultCurrency] = useState<CurrencyCode>(profile?.defaultCurrency || 'USD');
   const [defaultRiskPct, setDefaultRiskPct] = useState(String(profile?.defaultRiskPct ?? 1));
   const [profileMsg, setProfileMsg] = useState<string | null>(null);
-
-  const openCreate = () => {
-    setEditing(null);
-    setName('');
-    setBroker('');
-    setType('live');
-    setCurrency(profile?.defaultCurrency || 'USD');
-    setInitialBalance('10000');
-    setDailyLossLimitPct('5');
-    setMaxDrawdownPct('10');
-    setProfitTargetPct('10');
-    setError(null);
-    setModalOpen(true);
-  };
-
-  const openEdit = (acc: TradingAccount) => {
-    setEditing(acc);
-    setName(acc.name);
-    setBroker(acc.broker);
-    setType(acc.type);
-    setCurrency(acc.currency);
-    setInitialBalance(String(acc.initialBalance));
-    setDailyLossLimitPct(String(acc.dailyLossLimitPct));
-    setMaxDrawdownPct(String(acc.maxDrawdownPct));
-    setProfitTargetPct(String(acc.profitTargetPct));
-    setError(null);
-    setModalOpen(true);
-  };
-
-  const handleSaveAcc = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!name.trim()) {
-      setError('Nama akun wajib diisi.');
-      return;
-    }
-    setSaving(true);
-    setError(null);
-    try {
-      await onSaveAccount(
-        {
-          name: name.trim().slice(0, FIELD_LIMITS.accountNameMax),
-          broker: broker.trim().slice(0, FIELD_LIMITS.brokerMax),
-          type,
-          currency,
-          initialBalance: Number(initialBalance) || 0,
-          dailyLossLimitPct: Number(dailyLossLimitPct) || 0,
-          maxDrawdownPct: Number(maxDrawdownPct) || 0,
-          profitTargetPct: Number(profitTargetPct) || 0,
-          isArchived: editing?.isArchived ?? false,
-        },
-        editing?.id,
-      );
-      setModalOpen(false);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal menyimpan akun.');
-    } finally {
-      setSaving(false);
-    }
-  };
 
   const handleSavePref = async (e: FormEvent) => {
     e.preventDefault();
@@ -143,12 +69,12 @@ export function AccountsView({
               Daftar Akun Trading
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Kelola beberapa akun terpisah beserta batas risiko harian dan max drawdown
+              Kelola beberapa akun terpisah (USD, IDR, CENT, IDC) beserta saldo awal dan batas risiko
             </p>
           </div>
           <button
             type="button"
-            onClick={openCreate}
+            onClick={onAddAccount}
             className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 transition-colors whitespace-nowrap"
           >
             <Plus className="h-3.5 w-3.5" />
@@ -185,7 +111,7 @@ export function AccountsView({
                   <div className="flex items-center gap-1">
                     <button
                       type="button"
-                      onClick={() => openEdit(acc)}
+                      onClick={() => onEditAccount(acc)}
                       className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-white"
                       aria-label={`Edit ${acc.name}`}
                     >
@@ -268,7 +194,7 @@ export function AccountsView({
               Preferensi Pribadi
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Sesuaikan tampilan aplikasi dan risiko default untuk kalkulator
+              Sesuaikan tampilan aplikasi, mata uang default, dan risiko default kalkulator
             </p>
           </div>
 
@@ -306,7 +232,7 @@ export function AccountsView({
             >
               {CURRENCIES.map((c) => (
                 <option key={c} value={c}>
-                  {c}
+                  {CURRENCY_LABELS[c]}
                 </option>
               ))}
             </select>
@@ -343,177 +269,6 @@ export function AccountsView({
           </div>
         </form>
       </div>
-
-      {/* Add/Edit Account Modal */}
-      {modalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 backdrop-blur-xs p-4"
-          role="dialog"
-          aria-modal="true"
-        >
-          <div className="w-full max-w-lg rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] max-h-[90vh] flex flex-col">
-            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 px-6 py-4">
-              <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-white">
-                {editing ? 'Edit Akun Trading' : 'Tambah Akun Trading'}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
-                aria-label="Tutup"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <form onSubmit={(e) => void handleSaveAcc(e)} className="overflow-y-auto p-6 space-y-4">
-              {error && <p className="text-sm text-rose-600 dark:text-rose-400">{error}</p>}
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <label className="block">
-                  <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
-                    Nama Akun
-                  </span>
-                  <input
-                    type="text"
-                    required
-                    maxLength={FIELD_LIMITS.accountNameMax}
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="Contoh: Funded 10K"
-                    className="mt-1.5 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-slate-100"
-                  />
-                </label>
-
-                <label className="block">
-                  <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
-                    Broker / Prop Firm
-                  </span>
-                  <input
-                    type="text"
-                    maxLength={FIELD_LIMITS.brokerMax}
-                    value={broker}
-                    onChange={(e) => setBroker(e.target.value)}
-                    placeholder="Contoh: Exness / FTMO"
-                    className="mt-1.5 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-slate-100"
-                  />
-                </label>
-
-                <label className="block">
-                  <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
-                    Tipe Akun
-                  </span>
-                  <select
-                    value={type}
-                    onChange={(e) => setType(e.target.value as AccountType)}
-                    className="mt-1.5 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-slate-100"
-                  >
-                    {ACCOUNT_TYPES.map((t) => (
-                      <option key={t} value={t}>
-                        {ACCOUNT_TYPE_LABELS[t]}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-
-                <label className="block">
-                  <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
-                    Mata Uang
-                  </span>
-                  <select
-                    value={currency}
-                    onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
-                    className="mt-1.5 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-slate-100"
-                  >
-                    {CURRENCIES.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-
-              <label className="block">
-                <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
-                  Saldo Awal
-                </span>
-                <input
-                  type="number"
-                  step="any"
-                  min="0"
-                  required
-                  value={initialBalance}
-                  onChange={(e) => setInitialBalance(e.target.value)}
-                  className="mt-1.5 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 font-mono text-sm tabular-nums text-slate-900 dark:text-slate-100"
-                />
-              </label>
-
-              <div className="grid grid-cols-3 gap-3">
-                <label className="block">
-                  <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
-                    Daily Loss (%)
-                  </span>
-                  <input
-                    type="number"
-                    step="0.5"
-                    min="0"
-                    max="100"
-                    value={dailyLossLimitPct}
-                    onChange={(e) => setDailyLossLimitPct(e.target.value)}
-                    className="mt-1.5 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 font-mono text-sm tabular-nums text-slate-900 dark:text-slate-100"
-                  />
-                </label>
-                <label className="block">
-                  <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
-                    Max DD (%)
-                  </span>
-                  <input
-                    type="number"
-                    step="0.5"
-                    min="0"
-                    max="100"
-                    value={maxDrawdownPct}
-                    onChange={(e) => setMaxDrawdownPct(e.target.value)}
-                    className="mt-1.5 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 font-mono text-sm tabular-nums text-slate-900 dark:text-slate-100"
-                  />
-                </label>
-                <label className="block">
-                  <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
-                    Target (%)
-                  </span>
-                  <input
-                    type="number"
-                    step="0.5"
-                    min="0"
-                    max="1000"
-                    value={profitTargetPct}
-                    onChange={(e) => setProfitTargetPct(e.target.value)}
-                    className="mt-1.5 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 font-mono text-sm tabular-nums text-slate-900 dark:text-slate-100"
-                  />
-                </label>
-              </div>
-
-              <div className="flex items-center justify-end gap-3 border-t border-slate-200 dark:border-slate-800 pt-4">
-                <button
-                  type="button"
-                  onClick={() => setModalOpen(false)}
-                  className="rounded-lg border border-slate-300 dark:border-slate-700 px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="rounded-lg bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
-                >
-                  {saving ? 'Menyimpan...' : 'Simpan Akun'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

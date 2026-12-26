@@ -1,6 +1,6 @@
 import type { Timestamp } from 'firebase/firestore';
 
-export type CurrencyCode = 'USD' | 'IDR' | 'EUR';
+export type CurrencyCode = 'USD' | 'IDR' | 'CENT' | 'IDC';
 export type ThemeMode = 'dark' | 'light';
 export type AccountType = 'live' | 'funded' | 'challenge' | 'demo';
 export type TradeDirection = 'BUY' | 'SELL';
@@ -10,7 +10,13 @@ export type EmotionType = 'Disiplin' | 'Tenang' | 'FOMO' | 'Serakah' | 'Takut' |
 export type MarketBias = 'Bullish' | 'Bearish' | 'Sideways' | 'Netral';
 export type DailyMood = 'Tenang' | 'Fokus' | 'Percaya Diri' | 'Lelah' | 'Emosional';
 
-export const CURRENCIES: CurrencyCode[] = ['USD', 'IDR', 'EUR'];
+export const CURRENCIES: CurrencyCode[] = ['USD', 'IDR', 'CENT', 'IDC'];
+export const CURRENCY_LABELS: Record<CurrencyCode, string> = {
+  USD: 'USD — US Dollar ($)',
+  IDR: 'IDR — Rupiah (Rp)',
+  CENT: 'CENT — USD Cent (¢)',
+  IDC: 'IDC — Rupiah Cent',
+};
 export const ACCOUNT_TYPES: AccountType[] = ['live', 'funded', 'challenge', 'demo'];
 export const DIRECTIONS: TradeDirection[] = ['BUY', 'SELL'];
 export const SESSIONS: TradingSession[] = ['Asia', 'London', 'New York', 'Overlap'];
@@ -170,8 +176,16 @@ export function formatMoney(amount: number, currency: CurrencyCode = 'USD', show
   if (currency === 'IDR') {
     return `${sign}Rp${Math.round(abs).toLocaleString('id-ID')}`;
   }
-  const symbol = currency === 'EUR' ? '€' : '$';
-  return `${sign}${symbol}${abs.toLocaleString('en-US', {
+  if (currency === 'IDC') {
+    return `${sign}IDC ${Math.round(abs).toLocaleString('id-ID')}`;
+  }
+  if (currency === 'CENT') {
+    return `${sign}${abs.toLocaleString('en-US', {
+      minimumFractionDigits: abs >= 1000 ? 0 : 2,
+      maximumFractionDigits: 2,
+    })}¢`;
+  }
+  return `${sign}$${abs.toLocaleString('en-US', {
     minimumFractionDigits: abs >= 1000 ? 0 : 2,
     maximumFractionDigits: 2,
   })}`;
@@ -182,17 +196,22 @@ export function formatMoneyCompact(amount: number, currency: CurrencyCode = 'USD
   const abs = Math.abs(safe);
   const sign = safe < 0 ? '-' : showSign && safe > 0 ? '+' : '';
 
-  if (currency === 'IDR') {
-    if (abs >= 1_000_000) return `${sign}Rp${(abs / 1_000_000).toFixed(1)}jt`;
-    if (abs >= 1_000) return `${sign}Rp${Math.round(abs / 1_000)}rb`;
-    return `${sign}Rp${Math.round(abs)}`;
+  if (currency === 'IDR' || currency === 'IDC') {
+    const prefix = currency === 'IDC' ? 'IDC ' : 'Rp';
+    if (abs >= 1_000_000) return `${sign}${prefix}${(abs / 1_000_000).toFixed(1)}jt`;
+    if (abs >= 1_000) return `${sign}${prefix}${Math.round(abs / 1_000)}rb`;
+    return `${sign}${prefix}${Math.round(abs)}`;
   }
 
-  const symbol = currency === 'EUR' ? '€' : '$';
-  if (abs >= 1000) {
-    return `${sign}${symbol}${(abs / 1000).toFixed(1)}k`;
+  if (currency === 'CENT') {
+    if (abs >= 1000) return `${sign}${(abs / 1000).toFixed(1)}k¢`;
+    return `${sign}${abs.toFixed(0)}¢`;
   }
-  return `${sign}${symbol}${abs.toFixed(0)}`;
+
+  if (abs >= 1000) {
+    return `${sign}$${(abs / 1000).toFixed(1)}k`;
+  }
+  return `${sign}$${abs.toFixed(0)}`;
 }
 
 export function isValidHttpsUrl(url: string): boolean {

@@ -10,7 +10,7 @@ import {
   YAxis,
 } from 'recharts';
 import { RefreshCw } from 'lucide-react';
-import { formatMoney, type CurrencyCode } from '../types/journal';
+import { CURRENCIES, formatMoney, type CurrencyCode } from '../types/journal';
 
 interface SimulationViewProps {
   defaultBalance?: number;
@@ -272,9 +272,11 @@ export function SimulationView({
                 onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
                 className="mt-1.5 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-2 text-sm text-slate-900 dark:text-slate-100"
               >
-                <option value="USD">USD</option>
-                <option value="IDR">IDR</option>
-                <option value="EUR">EUR</option>
+                {CURRENCIES.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
               </select>
             </label>
           </div>

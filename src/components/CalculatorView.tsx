@@ -13,7 +13,7 @@ export function CalculatorView({
   currency,
 }: CalculatorViewProps) {
   // Position Size Calculator
-  const [balance, setBalance] = useState(String(defaultBalance || 10000));
+  const [balance, setBalance] = useState(String(defaultBalance ?? 0));
   const [riskPct, setRiskPct] = useState(String(defaultRiskPct || 1));
   const [stopLossPips, setStopLossPips] = useState('25');
   const [presetIdx, setPresetIdx] = useState(1); // XAUUSD
@@ -22,7 +22,7 @@ export function CalculatorView({
   const [targetRr, setTargetRr] = useState('2.5');
 
   // Compounding Calculator
-  const [compStart, setCompStart] = useState(String(defaultBalance || 10000));
+  const [compStart, setCompStart] = useState(String(defaultBalance ?? 0));
   const [compMonthlyPct, setCompMonthlyPct] = useState('5');
   const [compMonths, setCompMonths] = useState('12');
 

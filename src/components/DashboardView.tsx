@@ -27,6 +27,7 @@ interface DashboardViewProps {
   account: TradingAccount;
   trades: Trade[];
   onAddTrade: () => void;
+  onEditAccount: (account: TradingAccount) => void;
   onSelectTrade: (trade: Trade) => void;
   onGoToTrades: () => void;
   onSeedSample: () => Promise<void>;
@@ -37,6 +38,7 @@ export function DashboardView({
   account,
   trades,
   onAddTrade,
+  onEditAccount,
   onSelectTrade,
   onGoToTrades,
   onSeedSample,
@@ -76,6 +78,13 @@ export function DashboardView({
           <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
             <button
               type="button"
+              onClick={() => onEditAccount(account)}
+              className="inline-flex items-center gap-2 rounded-lg border border-blue-600/50 bg-blue-600/10 px-5 py-2.5 text-sm font-semibold text-blue-600 dark:text-blue-400 hover:bg-blue-600/20 transition-colors"
+            >
+              Atur Saldo Awal &amp; Mata Uang
+            </button>
+            <button
+              type="button"
               onClick={onAddTrade}
               className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 transition-colors"
             >
@@ -93,7 +102,7 @@ export function DashboardView({
             </button>
           </div>
           <p className="mt-4 text-xs text-slate-500 dark:text-slate-400">
-            Saldo Awal: <span className="font-mono tabular-nums">{formatMoney(account.initialBalance, account.currency)}</span> · {ACCOUNT_TYPE_LABELS[account.type]}
+            Saldo Awal: <span className="font-mono tabular-nums">{formatMoney(account.initialBalance, account.currency)}</span> · {account.currency} · {ACCOUNT_TYPE_LABELS[account.type]}
           </p>
         </div>
       </div>
